@@ -59,12 +59,17 @@ export default function DashboardPage() {
   }
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold text-gray-900">My Trips</h1>
+    <div className="pb-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900">My Trips</h1>
+          <p className="text-sm text-gray-600 mt-1">
+            {trips.length} {trips.length === 1 ? 'trip' : 'trips'}
+          </p>
+        </div>
         {user?.isAdmin && (
           <Link href="/trips/new">
-            <Button>Create New Trip</Button>
+            <Button className="w-full sm:w-auto">+ Create New Trip</Button>
           </Link>
         )}
       </div>
@@ -76,48 +81,52 @@ export default function DashboardPage() {
       )}
 
       {trips.length === 0 ? (
-        <Card>
-          <div className="text-center py-12">
-            <p className="text-gray-600 mb-4">You don&apos;t have any trips yet.</p>
-            {user?.isAdmin ? (
-              <Link href="/trips/new">
-                <Button>Create Your First Trip</Button>
-              </Link>
-            ) : (
-              <p className="text-sm text-gray-500">
-                Ask an admin to add you to a trip.
-              </p>
-            )}
-          </div>
+        <Card className="text-center py-12">
+          <span className="text-5xl mb-4 block">🗺️</span>
+          <p className="text-gray-600 text-lg mb-2">No trips yet</p>
+          <p className="text-gray-500 text-sm mb-6">
+            {user?.isAdmin
+              ? 'Create your first trip to start tracking expenses'
+              : 'Ask an admin to add you to a trip'}
+          </p>
+          {user?.isAdmin && (
+            <Link href="/trips/new">
+              <Button>Create Your First Trip</Button>
+            </Link>
+          )}
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {trips.map((trip) => (
             <Link key={trip._id} href={`/trips/${trip._id}`}>
-              <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                  {trip.name}
-                </h3>
-                {trip.description && (
-                  <p className="text-gray-600 text-sm mb-3">
-                    {trip.description}
-                  </p>
-                )}
-                <div className="flex items-center text-sm text-gray-500">
-                  <svg
-                    className="w-4 h-4 mr-1"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
-                    />
-                  </svg>
-                  {trip.members.length} member{trip.members.length !== 1 ? 's' : ''}
+              <Card className="hover:shadow-lg hover:border-blue-300 transition-all cursor-pointer h-full">
+                <div className="flex items-start gap-3 mb-3">
+                  <span className="text-2xl">✈️</span>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-1 truncate">
+                      {trip.name}
+                    </h3>
+                    {trip.description && (
+                      <p className="text-gray-600 text-sm line-clamp-2">
+                        {trip.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5 mt-3">
+                  {trip.members.slice(0, 3).map((member) => (
+                    <span
+                      key={member.userId}
+                      className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-blue-100 text-blue-800"
+                    >
+                      {member.username}
+                    </span>
+                  ))}
+                  {trip.members.length > 3 && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-600">
+                      +{trip.members.length - 3} more
+                    </span>
+                  )}
                 </div>
               </Card>
             </Link>

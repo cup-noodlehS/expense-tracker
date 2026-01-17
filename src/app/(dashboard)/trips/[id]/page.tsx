@@ -288,37 +288,38 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
   const userNet = userBalance?.net || 0;
 
   return (
-    <div>
-      <div className="mb-6">
+    <div className="pb-6">
+      {/* Header */}
+      <div className="mb-4 flex items-center justify-between">
         <Button variant="secondary" onClick={() => router.push('/')}>
-          ← Back to Trips
+          ← Back
         </Button>
+        {currentUser?.isAdmin && !isEditMode && (
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={startEdit} className="text-sm px-3 py-1">
+              Edit
+            </Button>
+            <Button variant="secondary" onClick={() => setShowDeleteConfirm(true)} className="text-sm px-3 py-1">
+              Delete
+            </Button>
+          </div>
+        )}
       </div>
 
-      <Card className="mb-6">
+      {/* Trip Info Card */}
+      <Card className="mb-4">
         {!isEditMode ? (
           <>
-            <div className="flex justify-between items-start mb-2">
-              <h1 className="text-3xl font-bold text-gray-900">{trip.name}</h1>
-              {currentUser?.isAdmin && (
-                <div className="flex gap-2">
-                  <Button variant="secondary" onClick={startEdit}>
-                    Edit
-                  </Button>
-                  <Button variant="secondary" onClick={() => setShowDeleteConfirm(true)}>
-                    Delete
-                  </Button>
-                </div>
-              )}
-            </div>
+            <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">{trip.name}</h1>
             {trip.description && (
-              <p className="text-gray-600 mb-4">{trip.description}</p>
+              <p className="text-gray-600 mb-3 text-sm md:text-base">{trip.description}</p>
             )}
-            <div className="flex items-center text-sm text-gray-500">
-              <span className="font-medium">Members:</span>
-              <span className="ml-2">
-                {trip.members.map((m) => m.username).join(', ')}
-              </span>
+            <div className="flex flex-wrap gap-2">
+              {trip.members.map((m) => (
+                <span key={m.userId} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                  {m.username}
+                </span>
+              ))}
             </div>
           </>
         ) : (
@@ -385,70 +386,87 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
         </div>
       )}
 
-      {/* Balance Summary */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
-        <Card className="bg-red-50">
-          <p className="text-sm text-gray-600">You Owe</p>
-          <p className="text-2xl font-bold text-red-600">
-            ${userOwes.toFixed(2)}
-          </p>
-        </Card>
-        <Card className="bg-green-50">
-          <p className="text-sm text-gray-600">You Are Owed</p>
-          <p className="text-2xl font-bold text-green-600">
-            ${userIsOwed.toFixed(2)}
-          </p>
-        </Card>
-        <Card className={userNet >= 0 ? 'bg-green-50' : 'bg-red-50'}>
-          <p className="text-sm text-gray-600">Net Balance</p>
-          <p className={`text-2xl font-bold ${userNet >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-            ${Math.abs(userNet).toFixed(2)} {userNet >= 0 ? 'owed to you' : 'you owe'}
-          </p>
-        </Card>
+      {/* Your Balance Summary */}
+      <div className="mb-6">
+        <h2 className="text-lg font-semibold text-gray-900 mb-3">Your Balance</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <Card className="bg-red-50 border-red-100">
+            <p className="text-xs uppercase tracking-wide text-gray-600 mb-1">You Owe</p>
+            <p className="text-2xl md:text-3xl font-bold text-red-600">
+              ${userOwes.toFixed(2)}
+            </p>
+          </Card>
+          <Card className="bg-green-50 border-green-100">
+            <p className="text-xs uppercase tracking-wide text-gray-600 mb-1">Owed to You</p>
+            <p className="text-2xl md:text-3xl font-bold text-green-600">
+              ${userIsOwed.toFixed(2)}
+            </p>
+          </Card>
+          <Card className={`${userNet >= 0 ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
+            <p className="text-xs uppercase tracking-wide text-gray-600 mb-1">Net Balance</p>
+            <p className={`text-2xl md:text-3xl font-bold ${userNet >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+              ${Math.abs(userNet).toFixed(2)}
+            </p>
+            <p className="text-xs text-gray-600 mt-1">
+              {userNet >= 0 ? 'owed to you' : 'you owe'}
+            </p>
+          </Card>
+        </div>
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-gray-200 mb-6">
-        <nav className="flex space-x-8">
-          {['expenses', 'settlements', 'balances'].map((tab) => (
+      <div className="mb-6">
+        <div className="grid grid-cols-3 gap-2 bg-gray-100 p-1 rounded-lg">
+          {[
+            { key: 'expenses', label: 'Expenses', icon: '💳' },
+            { key: 'settlements', label: 'Settlements', icon: '💰' },
+            { key: 'balances', label: 'Balances', icon: '📊' },
+          ].map((tab) => (
             <button
-              key={tab}
-              onClick={() => setActiveTab(tab as typeof activeTab)}
-              className={`py-4 px-1 border-b-2 font-medium text-sm ${
-                activeTab === tab
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key as typeof activeTab)}
+              className={`py-3 px-3 rounded-md font-medium text-sm transition-all ${
+                activeTab === tab.key
+                  ? 'bg-white text-blue-600 shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
+              <span className="hidden sm:inline">{tab.icon} </span>
+              {tab.label}
             </button>
           ))}
-        </nav>
+        </div>
       </div>
 
       {/* Expenses Tab */}
       {activeTab === 'expenses' && (
         <div>
-          <div className="mb-4">
-            <Button onClick={() => setShowExpenseForm(!showExpenseForm)}>
-              {showExpenseForm ? 'Cancel' : 'Add Expense'}
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-semibold text-gray-900">
+              {showExpenseForm ? 'New Expense' : 'Expenses'}
+            </h3>
+            <Button
+              onClick={() => setShowExpenseForm(!showExpenseForm)}
+              variant={showExpenseForm ? 'secondary' : 'primary'}
+            >
+              {showExpenseForm ? 'Cancel' : '+ Add Expense'}
             </Button>
           </div>
 
           {showExpenseForm && (
-            <Card className="mb-6">
+            <Card className="mb-6 bg-blue-50 border-blue-200">
               <form onSubmit={handleAddExpense} className="space-y-4">
                 <Input
-                  label="Description"
+                  label="What was it for?"
                   value={expenseForm.description}
                   onChange={(e) =>
                     setExpenseForm({ ...expenseForm, description: e.target.value })
                   }
                   required
-                  placeholder="Dinner, hotel, etc."
+                  placeholder="e.g., Dinner, Hotel, Gas"
                 />
                 <Input
-                  label="Amount"
+                  label="How much? ($)"
                   type="number"
                   step="0.01"
                   value={expenseForm.amount}
@@ -459,10 +477,10 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
                   placeholder="0.00"
                 />
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Split with (select members)
-                  </label>
-                  <div className="mb-2">
+                  <div className="flex justify-between items-center mb-2">
+                    <label className="block text-sm font-medium text-gray-700">
+                      Who should split this? (excluding you)
+                    </label>
                     <button
                       type="button"
                       onClick={() => {
@@ -474,68 +492,87 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
                           selectedMembers: otherMembers,
                         });
                       }}
-                      className="text-sm text-blue-600 hover:text-blue-800 underline"
+                      className="text-sm text-blue-600 hover:text-blue-800 font-medium"
                     >
                       Select All
                     </button>
                   </div>
-                  <div className="space-y-2">
+                  <div className="bg-white rounded-md border border-gray-300 p-3 space-y-2 max-h-48 overflow-y-auto">
                     {trip.members
                       .filter((member) => member.userId !== currentUser?.id)
                       .map((member) => (
-                        <label key={member.userId} className="flex items-center">
+                        <label key={member.userId} className="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
                           <input
                             type="checkbox"
                             checked={expenseForm.selectedMembers.includes(member.userId)}
                             onChange={() => toggleMember(member.userId)}
-                            className="mr-2"
+                            className="mr-3 h-4 w-4"
                           />
-                          <span className="text-gray-900">{member.username}</span>
+                          <span className="text-gray-900 font-medium">{member.username}</span>
                         </label>
                       ))}
                   </div>
                   {expenseForm.selectedMembers.length > 0 && expenseForm.amount && (
-                    <p className="mt-2 text-sm text-gray-600">
-                      Each person pays: $
-                      {(parseFloat(expenseForm.amount) / expenseForm.selectedMembers.length).toFixed(2)}
-                    </p>
+                    <div className="mt-3 p-3 bg-white rounded-md border border-blue-300">
+                      <p className="text-sm font-medium text-gray-900">
+                        💡 Each person will owe: <span className="text-blue-600 text-lg">${(parseFloat(expenseForm.amount) / expenseForm.selectedMembers.length).toFixed(2)}</span>
+                      </p>
+                      <p className="text-xs text-gray-600 mt-1">
+                        Split between {expenseForm.selectedMembers.length} {expenseForm.selectedMembers.length === 1 ? 'person' : 'people'}
+                      </p>
+                    </div>
                   )}
                 </div>
-                <Button type="submit">Add Expense</Button>
+                <Button type="submit" fullWidth>Add Expense</Button>
               </form>
             </Card>
           )}
 
           <div className="space-y-3">
             {expenses.length === 0 ? (
-              <Card>
-                <p className="text-center text-gray-600">No expenses yet</p>
+              <Card className="text-center py-8">
+                <p className="text-gray-500 mb-2">💳 No expenses yet</p>
+                <p className="text-sm text-gray-400">Add your first expense to start tracking</p>
               </Card>
             ) : (
-              expenses.map((expense) => (
-                <Card key={expense._id}>
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h3 className="font-semibold text-gray-900">{expense.description}</h3>
-                      <p className="text-sm text-gray-600">
-                        Paid by {expense.paidBy.username} on{' '}
-                        {new Date(expense.date).toLocaleDateString()}
-                      </p>
-                      <p className="text-xs text-gray-500 mt-1">
-                        Split between: {expense.splitBetween.map((s) => s.username).join(', ')}
-                      </p>
+              expenses.map((expense) => {
+                const isPaidByCurrentUser = expense.paidBy.userId === currentUser?.id;
+                return (
+                  <Card key={expense._id} className={isPaidByCurrentUser ? 'border-green-200 bg-green-50' : ''}>
+                    <div className="flex justify-between items-start gap-4">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start gap-2">
+                          <span className="text-lg">{isPaidByCurrentUser ? '✓' : '💳'}</span>
+                          <div className="flex-1">
+                            <h3 className="font-semibold text-gray-900 mb-1">{expense.description}</h3>
+                            <p className="text-sm text-gray-600">
+                              {isPaidByCurrentUser ? 'You paid' : `${expense.paidBy.username} paid`}
+                            </p>
+                            <p className="text-xs text-gray-500 mt-1">
+                              {new Date(expense.date).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {expense.splitBetween.map((s) => (
+                            <span key={s.userId} className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-gray-200 text-gray-700">
+                              {s.username}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <p className="text-xl font-bold text-gray-900">
+                          ${expense.amount.toFixed(2)}
+                        </p>
+                        <p className="text-xs text-gray-600 mt-1">
+                          ${expense.splitBetween[0]?.share.toFixed(2)} each
+                        </p>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <p className="text-lg font-bold text-gray-900">
-                        ${expense.amount.toFixed(2)}
-                      </p>
-                      <p className="text-sm text-gray-600">
-                        ${expense.splitBetween[0]?.share.toFixed(2)} each
-                      </p>
-                    </div>
-                  </div>
-                </Card>
-              ))
+                  </Card>
+                );
+              })
             )}
           </div>
         </div>
@@ -544,18 +581,27 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
       {/* Settlements Tab */}
       {activeTab === 'settlements' && (
         <div>
-          <div className="mb-4">
-            <Button onClick={() => setShowSettlementForm(!showSettlementForm)}>
-              {showSettlementForm ? 'Cancel' : 'Record Settlement'}
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-semibold text-gray-900">
+              {showSettlementForm ? 'Record Payment' : 'Settlements'}
+            </h3>
+            <Button
+              onClick={() => setShowSettlementForm(!showSettlementForm)}
+              variant={showSettlementForm ? 'secondary' : 'primary'}
+            >
+              {showSettlementForm ? 'Cancel' : '+ Record Payment'}
             </Button>
           </div>
 
           {showSettlementForm && (
-            <Card className="mb-6">
+            <Card className="mb-6 bg-green-50 border-green-200">
               <form onSubmit={handleAddSettlement} className="space-y-4">
+                <p className="text-sm text-gray-600 mb-4">
+                  Record a payment you made to settle up with someone
+                </p>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Pay to
+                    Who did you pay?
                   </label>
                   <select
                     value={settlementForm.toUserId}
@@ -565,7 +611,7 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
                     required
                     className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="">Select member</option>
+                    <option value="">Select a member</option>
                     {trip.members
                       .filter((m) => m.userId !== currentUser?.id)
                       .map((member) => (
@@ -576,7 +622,7 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
                   </select>
                 </div>
                 <Input
-                  label="Amount"
+                  label="How much? ($)"
                   type="number"
                   step="0.01"
                   value={settlementForm.amount}
@@ -592,39 +638,55 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
                   onChange={(e) =>
                     setSettlementForm({ ...settlementForm, note: e.target.value })
                   }
-                  placeholder="Payment details"
+                  placeholder="e.g., Venmo, Cash"
                 />
-                <Button type="submit">Record Settlement</Button>
+                <Button type="submit" fullWidth>Record Payment</Button>
               </form>
             </Card>
           )}
 
           <div className="space-y-3">
             {settlements.length === 0 ? (
-              <Card>
-                <p className="text-center text-gray-600">No settlements yet</p>
+              <Card className="text-center py-8">
+                <p className="text-gray-500 mb-2">💰 No payments recorded yet</p>
+                <p className="text-sm text-gray-400">Record payments to track who's settled up</p>
               </Card>
             ) : (
-              settlements.map((settlement) => (
-                <Card key={settlement._id}>
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h3 className="font-semibold text-gray-900">
-                        {settlement.from.username} paid {settlement.to.username}
-                      </h3>
-                      <p className="text-sm text-gray-600">
-                        {new Date(settlement.settledAt).toLocaleDateString()}
+              settlements.map((settlement) => {
+                const isFromCurrentUser = settlement.from.userId === currentUser?.id;
+                const isToCurrentUser = settlement.to.userId === currentUser?.id;
+                return (
+                  <Card key={settlement._id} className={isFromCurrentUser ? 'border-green-200 bg-green-50' : isToCurrentUser ? 'border-blue-200 bg-blue-50' : ''}>
+                    <div className="flex justify-between items-start gap-4">
+                      <div className="flex-1">
+                        <div className="flex items-start gap-2 mb-2">
+                          <span className="text-lg">💵</span>
+                          <div>
+                            <h3 className="font-semibold text-gray-900">
+                              {isFromCurrentUser
+                                ? `You paid ${settlement.to.username}`
+                                : isToCurrentUser
+                                ? `${settlement.from.username} paid you`
+                                : `${settlement.from.username} paid ${settlement.to.username}`}
+                            </h3>
+                            <p className="text-xs text-gray-500 mt-1">
+                              {new Date(settlement.settledAt).toLocaleDateString()}
+                            </p>
+                            {settlement.note && (
+                              <p className="text-sm text-gray-600 mt-1 italic">
+                                "{settlement.note}"
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <p className="text-xl font-bold text-green-600 flex-shrink-0">
+                        ${settlement.amount.toFixed(2)}
                       </p>
-                      {settlement.note && (
-                        <p className="text-sm text-gray-500 mt-1">{settlement.note}</p>
-                      )}
                     </div>
-                    <p className="text-lg font-bold text-green-600">
-                      ${settlement.amount.toFixed(2)}
-                    </p>
-                  </div>
-                </Card>
-              ))
+                  </Card>
+                );
+              })
             )}
           </div>
         </div>
@@ -632,70 +694,90 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
 
       {/* Balances Tab */}
       {activeTab === 'balances' && (
-        <div className="space-y-3">
-          {Object.entries(detailedBalances)
-            .filter(([_, debt]) => Math.abs(debt.amount) > 0.01) // Only show non-zero balances
-            .map(([key, debt]) => {
-              // Determine who owes whom
-              const fromOwesTo = debt.amount > 0;
-              const owerId = fromOwesTo ? debt.from : debt.to;
-              const owerUsername = fromOwesTo ? debt.fromUsername : debt.toUsername;
-              const creditorId = fromOwesTo ? debt.to : debt.from;
-              const creditorUsername = fromOwesTo ? debt.toUsername : debt.fromUsername;
-              const amount = Math.abs(debt.amount);
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">Who Owes What</h3>
+          <div className="space-y-3">
+            {Object.entries(detailedBalances)
+              .filter(([_, debt]) => Math.abs(debt.amount) > 0.01) // Only show non-zero balances
+              .map(([key, debt]) => {
+                // Determine who owes whom
+                const fromOwesTo = debt.amount > 0;
+                const owerId = fromOwesTo ? debt.from : debt.to;
+                const owerUsername = fromOwesTo ? debt.fromUsername : debt.toUsername;
+                const creditorId = fromOwesTo ? debt.to : debt.from;
+                const creditorUsername = fromOwesTo ? debt.toUsername : debt.fromUsername;
+                const amount = Math.abs(debt.amount);
 
-              // Check if current user is involved
-              const isCurrentUserOwer = currentUser?.id === owerId;
-              const isCurrentUserCreditor = currentUser?.id === creditorId;
+                // Check if current user is involved
+                const isCurrentUserOwer = currentUser?.id === owerId;
+                const isCurrentUserCreditor = currentUser?.id === creditorId;
 
-              return (
-                <Card key={key}>
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <h3 className="font-semibold text-gray-900">
-                        {isCurrentUserOwer
-                          ? `You owe ${creditorUsername}`
-                          : isCurrentUserCreditor
-                          ? `${owerUsername} owes you`
-                          : `${owerUsername} owes ${creditorUsername}`}
-                      </h3>
-                      <p
-                        className={`text-lg font-bold ${
-                          isCurrentUserOwer
-                            ? 'text-red-600'
-                            : isCurrentUserCreditor
-                            ? 'text-green-600'
-                            : 'text-gray-700'
-                        }`}
-                      >
-                        ${amount.toFixed(2)}
-                      </p>
+                return (
+                  <Card
+                    key={key}
+                    className={
+                      isCurrentUserOwer
+                        ? 'border-red-200 bg-red-50'
+                        : isCurrentUserCreditor
+                        ? 'border-green-200 bg-green-50'
+                        : 'border-gray-200'
+                    }
+                  >
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="text-2xl">
+                          {isCurrentUserOwer ? '⚠️' : isCurrentUserCreditor ? '✅' : '💵'}
+                        </span>
+                        <div>
+                          <h3 className="font-semibold text-gray-900 text-base mb-1">
+                            {isCurrentUserOwer
+                              ? `You owe ${creditorUsername}`
+                              : isCurrentUserCreditor
+                              ? `${owerUsername} owes you`
+                              : `${owerUsername} owes ${creditorUsername}`}
+                          </h3>
+                          <p
+                            className={`text-2xl font-bold ${
+                              isCurrentUserOwer
+                                ? 'text-red-600'
+                                : isCurrentUserCreditor
+                                ? 'text-green-600'
+                                : 'text-gray-700'
+                            }`}
+                          >
+                            ${amount.toFixed(2)}
+                          </p>
+                        </div>
+                      </div>
+                      {isCurrentUserOwer && (
+                        <Button
+                          variant="primary"
+                          onClick={() => {
+                            setSettlementForm({
+                              toUserId: creditorId,
+                              amount: amount.toString(),
+                              note: '',
+                            });
+                            setActiveTab('settlements');
+                            setShowSettlementForm(true);
+                          }}
+                          className="w-full sm:w-auto"
+                        >
+                          Pay Now
+                        </Button>
+                      )}
                     </div>
-                    {isCurrentUserOwer && (
-                      <Button
-                        variant="primary"
-                        onClick={() => {
-                          setSettlementForm({
-                            toUserId: creditorId,
-                            amount: amount.toString(),
-                            note: '',
-                          });
-                          setActiveTab('settlements');
-                          setShowSettlementForm(true);
-                        }}
-                      >
-                        Settle Up
-                      </Button>
-                    )}
-                  </div>
-                </Card>
-              );
-            })}
-          {Object.values(detailedBalances).every((d) => Math.abs(d.amount) < 0.01) && (
-            <Card>
-              <p className="text-center text-gray-600">All settled up!</p>
-            </Card>
-          )}
+                  </Card>
+                );
+              })}
+            {Object.values(detailedBalances).every((d) => Math.abs(d.amount) < 0.01) && (
+              <Card className="text-center py-8 bg-green-50 border-green-200">
+                <span className="text-4xl mb-3 block">🎉</span>
+                <p className="text-lg font-semibold text-green-700 mb-1">All settled up!</p>
+                <p className="text-sm text-gray-600">Everyone has paid their share</p>
+              </Card>
+            )}
+          </div>
         </div>
       )}
     </div>
