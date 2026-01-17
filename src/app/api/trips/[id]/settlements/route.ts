@@ -25,13 +25,15 @@ export async function GET(
 
     const { id } = await params;
 
-    // Check if user is a member of the trip
-    const isMember = await isTripMember(id, session.userId);
-    if (!isMember) {
-      return NextResponse.json<ApiResponse>(
-        { success: false, error: 'You are not a member of this trip' },
-        { status: 403 }
-      );
+    // Admins can access any trip, regular users must be members
+    if (!session.isAdmin) {
+      const isMember = await isTripMember(id, session.userId);
+      if (!isMember) {
+        return NextResponse.json<ApiResponse>(
+          { success: false, error: 'You are not a member of this trip' },
+          { status: 403 }
+        );
+      }
     }
 
     const settlements = await findSettlementsByTripId(id);
@@ -65,13 +67,15 @@ export async function POST(
 
     const { id: tripId } = await params;
 
-    // Check if user is a member of the trip
-    const isMember = await isTripMember(tripId, session.userId);
-    if (!isMember) {
-      return NextResponse.json<ApiResponse>(
-        { success: false, error: 'You are not a member of this trip' },
-        { status: 403 }
-      );
+    // Admins can access any trip, regular users must be members
+    if (!session.isAdmin) {
+      const isMember = await isTripMember(tripId, session.userId);
+      if (!isMember) {
+        return NextResponse.json<ApiResponse>(
+          { success: false, error: 'You are not a member of this trip' },
+          { status: 403 }
+        );
+      }
     }
 
     const body = await request.json();

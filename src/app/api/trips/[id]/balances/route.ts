@@ -6,7 +6,7 @@ import {
   findSettlementsByTripId,
   isTripMember,
 } from '@/lib/db/models';
-import { calculateTripBalances } from '@/lib/utils/balances';
+import { calculateTripBalances, calculateDetailedBalances } from '@/lib/utils/balances';
 
 export async function GET(
   request: NextRequest,
@@ -24,25 +24,28 @@ export async function GET(
 
     const { id } = await params;
 
-    // Check if user is a member of the trip
-    const isMember = await isTripMember(id, session.userId);
-    if (!isMember) {
-      return NextResponse.json<ApiResponse>(
-        { success: false, error: 'You are not a member of this trip' },
-        { status: 403 }
-      );
+    // Admins can access any trip, regular users must be members
+    if (!session.isAdmin) {
+      const isMember = await isTripMember(id, session.userId);
+      if (!isMember) {
+        return NextResponse.json<ApiResponse>(
+          { success: false, error: 'You are not a member of this trip' },
+          { status: 403 }
+        );
+      }
     }
 
     // Fetch expenses and settlements
     const expenses = await findExpensesByTripId(id);
     const settlements = await findSettlementsByTripId(id);
 
-    // Calculate balances
+    // Calculate both aggregate and detailed balances
     const balances = calculateTripBalances(expenses, settlements);
+    const detailedBalances = calculateDetailedBalances(expenses, settlements);
 
     return NextResponse.json<ApiResponse>({
       success: true,
-      data: { balances },
+      data: { balances, detailedBalances },
     });
   } catch (error) {
     console.error('Get balances error:', error);

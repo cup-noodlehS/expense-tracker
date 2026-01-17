@@ -40,6 +40,14 @@ interface Balances {
   };
 }
 
+interface DetailedBalance {
+  from: string;
+  fromUsername: string;
+  to: string;
+  toUsername: string;
+  amount: number;
+}
+
 export default function TripDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
   const router = useRouter();
@@ -47,10 +55,21 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [settlements, setSettlements] = useState<Settlement[]>([]);
   const [balances, setBalances] = useState<Balances>({});
-  const [currentUser, setCurrentUser] = useState<{ id: string; username: string } | null>(null);
+  const [detailedBalances, setDetailedBalances] = useState<{ [key: string]: DetailedBalance }>({});
+  const [currentUser, setCurrentUser] = useState<{ id: string; username: string; isAdmin: boolean } | null>(null);
   const [activeTab, setActiveTab] = useState<'expenses' | 'settlements' | 'balances'>('expenses');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // Edit Trip Form (Admin Only)
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editForm, setEditForm] = useState({
+    name: '',
+    description: '',
+  });
+
+  // Delete Confirmation (Admin Only)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   // Add Expense Form
   const [showExpenseForm, setShowExpenseForm] = useState(false);
@@ -107,6 +126,7 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
         const balancesData = await balancesRes.json();
         if (balancesData.success) {
           setBalances(balancesData.data.balances);
+          setDetailedBalances(balancesData.data.detailedBalances || {});
         }
       } catch (err) {
         setError('Failed to load trip data');
@@ -141,6 +161,7 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
         const balancesData = await balancesRes.json();
         if (balancesData.success) {
           setBalances(balancesData.data.balances);
+          setDetailedBalances(balancesData.data.detailedBalances || {});
         }
       } else {
         alert(data.error);
@@ -173,6 +194,7 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
         const balancesData = await balancesRes.json();
         if (balancesData.success) {
           setBalances(balancesData.data.balances);
+          setDetailedBalances(balancesData.data.detailedBalances || {});
         }
       } else {
         alert(data.error);
@@ -189,6 +211,61 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
         ? prev.selectedMembers.filter((id) => id !== userId)
         : [...prev.selectedMembers, userId],
     }));
+  };
+
+  const handleEditTrip = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const response = await fetch(`/api/trips/${resolvedParams.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: editForm.name,
+          description: editForm.description,
+        }),
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        setTrip({
+          ...trip!,
+          name: editForm.name,
+          description: editForm.description,
+        });
+        setIsEditMode(false);
+        alert('Trip updated successfully!');
+      } else {
+        alert(data.error || 'Failed to update trip');
+      }
+    } catch (err) {
+      alert('Failed to update trip');
+    }
+  };
+
+  const handleDeleteTrip = async () => {
+    try {
+      const response = await fetch(`/api/trips/${resolvedParams.id}`, {
+        method: 'DELETE',
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        alert('Trip deleted successfully!');
+        router.push('/');
+      } else {
+        alert(data.error || 'Failed to delete trip');
+      }
+    } catch (err) {
+      alert('Failed to delete trip');
+    }
+  };
+
+  const startEdit = () => {
+    setEditForm({
+      name: trip?.name || '',
+      description: trip?.description || '',
+    });
+    setIsEditMode(true);
   };
 
   if (isLoading) {
@@ -219,17 +296,94 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
       </div>
 
       <Card className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">{trip.name}</h1>
-        {trip.description && (
-          <p className="text-gray-600 mb-4">{trip.description}</p>
+        {!isEditMode ? (
+          <>
+            <div className="flex justify-between items-start mb-2">
+              <h1 className="text-3xl font-bold text-gray-900">{trip.name}</h1>
+              {currentUser?.isAdmin && (
+                <div className="flex gap-2">
+                  <Button variant="secondary" onClick={startEdit}>
+                    Edit
+                  </Button>
+                  <Button variant="secondary" onClick={() => setShowDeleteConfirm(true)}>
+                    Delete
+                  </Button>
+                </div>
+              )}
+            </div>
+            {trip.description && (
+              <p className="text-gray-600 mb-4">{trip.description}</p>
+            )}
+            <div className="flex items-center text-sm text-gray-500">
+              <span className="font-medium">Members:</span>
+              <span className="ml-2">
+                {trip.members.map((m) => m.username).join(', ')}
+              </span>
+            </div>
+          </>
+        ) : (
+          <form onSubmit={handleEditTrip} className="space-y-4">
+            <h2 className="text-xl font-bold text-gray-900 mb-4">Edit Trip</h2>
+            <Input
+              label="Trip Name"
+              value={editForm.name}
+              onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+              required
+              placeholder="Trip name"
+            />
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Description (optional)
+              </label>
+              <textarea
+                value={editForm.description}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, description: e.target.value })
+                }
+                rows={3}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Trip description"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button type="submit">Save Changes</Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setIsEditMode(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
         )}
-        <div className="flex items-center text-sm text-gray-500">
-          <span className="font-medium">Members:</span>
-          <span className="ml-2">
-            {trip.members.map((m) => m.username).join(', ')}
-          </span>
-        </div>
       </Card>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <Card className="max-w-md mx-4">
+            <h2 className="text-xl font-bold text-gray-900 mb-4">Delete Trip?</h2>
+            <p className="text-gray-600 mb-6">
+              Are you sure you want to delete "{trip.name}"? This action cannot be undone.
+            </p>
+            <div className="flex gap-3">
+              <Button
+                onClick={handleDeleteTrip}
+                className="bg-red-600 hover:bg-red-700"
+              >
+                Delete
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => setShowDeleteConfirm(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
 
       {/* Balance Summary */}
       <div className="grid grid-cols-3 gap-4 mb-6">
@@ -308,18 +462,37 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Split with (select members)
                   </label>
+                  <div className="mb-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const otherMembers = trip.members
+                          .filter((m) => m.userId !== currentUser?.id)
+                          .map((m) => m.userId);
+                        setExpenseForm({
+                          ...expenseForm,
+                          selectedMembers: otherMembers,
+                        });
+                      }}
+                      className="text-sm text-blue-600 hover:text-blue-800 underline"
+                    >
+                      Select All
+                    </button>
+                  </div>
                   <div className="space-y-2">
-                    {trip.members.map((member) => (
-                      <label key={member.userId} className="flex items-center">
-                        <input
-                          type="checkbox"
-                          checked={expenseForm.selectedMembers.includes(member.userId)}
-                          onChange={() => toggleMember(member.userId)}
-                          className="mr-2"
-                        />
-                        <span>{member.username}</span>
-                      </label>
-                    ))}
+                    {trip.members
+                      .filter((member) => member.userId !== currentUser?.id)
+                      .map((member) => (
+                        <label key={member.userId} className="flex items-center">
+                          <input
+                            type="checkbox"
+                            checked={expenseForm.selectedMembers.includes(member.userId)}
+                            onChange={() => toggleMember(member.userId)}
+                            className="mr-2"
+                          />
+                          <span className="text-gray-900">{member.username}</span>
+                        </label>
+                      ))}
                   </div>
                   {expenseForm.selectedMembers.length > 0 && expenseForm.amount && (
                     <p className="mt-2 text-sm text-gray-600">
@@ -390,7 +563,7 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
                       setSettlementForm({ ...settlementForm, toUserId: e.target.value })
                     }
                     required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="">Select member</option>
                     {trip.members
@@ -460,48 +633,65 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
       {/* Balances Tab */}
       {activeTab === 'balances' && (
         <div className="space-y-3">
-          {Object.entries(balances).map(([userId, balance]) => {
-            const member = trip.members.find((m) => m.userId === userId);
-            if (!member || balance.net === 0) return null;
+          {Object.entries(detailedBalances)
+            .filter(([_, debt]) => Math.abs(debt.amount) > 0.01) // Only show non-zero balances
+            .map(([key, debt]) => {
+              // Determine who owes whom
+              const fromOwesTo = debt.amount > 0;
+              const owerId = fromOwesTo ? debt.from : debt.to;
+              const owerUsername = fromOwesTo ? debt.fromUsername : debt.toUsername;
+              const creditorId = fromOwesTo ? debt.to : debt.from;
+              const creditorUsername = fromOwesTo ? debt.toUsername : debt.fromUsername;
+              const amount = Math.abs(debt.amount);
 
-            return (
-              <Card key={userId}>
-                <div className="flex justify-between items-center">
-                  <div>
-                    <h3 className="font-semibold text-gray-900">{member.username}</h3>
-                    <p className="text-sm text-gray-600">
-                      {balance.net > 0
-                        ? `Owes you $${balance.net.toFixed(2)}`
-                        : `You owe them $${Math.abs(balance.net).toFixed(2)}`}
-                    </p>
-                  </div>
-                  {balance.net < 0 && currentUser?.id === userId && (
-                    <Button
-                      variant="primary"
-                      onClick={() => {
-                        // Pre-fill settlement form
-                        const creditor = Object.entries(balances).find(
-                          ([uid, bal]) => uid !== userId && bal.net > 0
-                        );
-                        if (creditor) {
+              // Check if current user is involved
+              const isCurrentUserOwer = currentUser?.id === owerId;
+              const isCurrentUserCreditor = currentUser?.id === creditorId;
+
+              return (
+                <Card key={key}>
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <h3 className="font-semibold text-gray-900">
+                        {isCurrentUserOwer
+                          ? `You owe ${creditorUsername}`
+                          : isCurrentUserCreditor
+                          ? `${owerUsername} owes you`
+                          : `${owerUsername} owes ${creditorUsername}`}
+                      </h3>
+                      <p
+                        className={`text-lg font-bold ${
+                          isCurrentUserOwer
+                            ? 'text-red-600'
+                            : isCurrentUserCreditor
+                            ? 'text-green-600'
+                            : 'text-gray-700'
+                        }`}
+                      >
+                        ${amount.toFixed(2)}
+                      </p>
+                    </div>
+                    {isCurrentUserOwer && (
+                      <Button
+                        variant="primary"
+                        onClick={() => {
                           setSettlementForm({
-                            toUserId: creditor[0],
-                            amount: Math.abs(balance.net).toString(),
+                            toUserId: creditorId,
+                            amount: amount.toString(),
                             note: '',
                           });
                           setActiveTab('settlements');
                           setShowSettlementForm(true);
-                        }
-                      }}
-                    >
-                      Settle Up
-                    </Button>
-                  )}
-                </div>
-              </Card>
-            );
-          })}
-          {Object.values(balances).every((b) => b.net === 0) && (
+                        }}
+                      >
+                        Settle Up
+                      </Button>
+                    )}
+                  </div>
+                </Card>
+              );
+            })}
+          {Object.values(detailedBalances).every((d) => Math.abs(d.amount) < 0.01) && (
             <Card>
               <p className="text-center text-gray-600">All settled up!</p>
             </Card>

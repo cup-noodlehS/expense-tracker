@@ -153,6 +153,74 @@ export function calculateUserBalances(
 }
 
 /**
+ * Calculate detailed member-to-member balances for a trip
+ * Automatically simplifies debts (if A owes B $50 and B owes A $50, result is $0)
+ *
+ * @param expenses - All expenses for the trip
+ * @param settlements - All settlements for the trip
+ * @returns Map of "userId1->userId2" to net amount (positive = userId1 owes userId2)
+ */
+export function calculateDetailedBalances(
+  expenses: Expense[],
+  settlements: Settlement[]
+): { [key: string]: { from: string; fromUsername: string; to: string; toUsername: string; amount: number } } {
+  // Track pairwise debts: Map of "fromUserId->toUserId" to amount
+  const debts: { [key: string]: { from: string; fromUsername: string; to: string; toUsername: string; amount: number } } = {};
+
+  const addDebt = (fromId: string, fromUsername: string, toId: string, toUsername: string, amount: number) => {
+    // Always store the smaller userId first for consistency
+    const key = fromId < toId ? `${fromId}->${toId}` : `${toId}->${fromId}`;
+
+    if (!debts[key]) {
+      debts[key] = {
+        from: fromId < toId ? fromId : toId,
+        fromUsername: fromId < toId ? fromUsername : toUsername,
+        to: fromId < toId ? toId : fromId,
+        toUsername: fromId < toId ? toUsername : fromUsername,
+        amount: 0,
+      };
+    }
+
+    // If fromId is the smaller ID, amount is positive (from owes to)
+    // If toId is the smaller ID, amount is negative (to owes from)
+    if (fromId < toId) {
+      debts[key].amount += amount;
+    } else {
+      debts[key].amount -= amount;
+    }
+  };
+
+  // Process all expenses
+  for (const expense of expenses) {
+    const payerId = expense.paidBy.userId.toString();
+    const payerUsername = expense.paidBy.username;
+
+    for (const split of expense.splitBetween) {
+      const splitUserId = split.userId.toString();
+      const splitUsername = split.username;
+
+      if (splitUserId !== payerId) {
+        // splitUser owes payer
+        addDebt(splitUserId, splitUsername, payerId, payerUsername, split.share);
+      }
+    }
+  }
+
+  // Process all settlements
+  for (const settlement of settlements) {
+    const fromId = settlement.from.userId.toString();
+    const fromUsername = settlement.from.username;
+    const toId = settlement.to.userId.toString();
+    const toUsername = settlement.to.username;
+
+    // from paid to, so reduce the debt from owes to
+    addDebt(fromId, fromUsername, toId, toUsername, -settlement.amount);
+  }
+
+  return debts;
+}
+
+/**
  * Get a user-friendly description of a balance
  *
  * @param balance - The balance amount (positive = they owe you, negative = you owe them)

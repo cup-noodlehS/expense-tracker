@@ -17,35 +17,32 @@ export default function CreateTripPage() {
     name: '',
     description: '',
   });
-  const [searchQuery, setSearchQuery] = useState('');
   const [allUsers, setAllUsers] = useState<User[]>([]);
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingUsers, setIsLoadingUsers] = useState(true);
 
-  // Search users
+  // Fetch all users on mount
   useEffect(() => {
-    async function searchUsers() {
-      if (searchQuery.length < 2) {
-        setAllUsers([]);
-        return;
-      }
-
+    async function fetchAllUsers() {
       try {
-        const response = await fetch(`/api/users?search=${encodeURIComponent(searchQuery)}`);
+        const response = await fetch('/api/users');
         const data = await response.json();
 
         if (data.success) {
           setAllUsers(data.data.users);
         }
       } catch (err) {
-        console.error('Search error:', err);
+        console.error('Failed to fetch users:', err);
+        setError('Failed to load users');
+      } finally {
+        setIsLoadingUsers(false);
       }
     }
 
-    const debounce = setTimeout(searchUsers, 300);
-    return () => clearTimeout(debounce);
-  }, [searchQuery]);
+    fetchAllUsers();
+  }, []);
 
   const toggleUser = (userId: string) => {
     setSelectedUsers((prev) =>
@@ -123,28 +120,26 @@ export default function CreateTripPage() {
                 setFormData({ ...formData, description: e.target.value })
               }
               rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="What's this trip about?"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Add Members
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Select Members
             </label>
-            <Input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search users by username..."
-            />
 
-            {searchQuery.length >= 2 && allUsers.length > 0 && (
-              <div className="mt-2 border border-gray-300 rounded-md max-h-60 overflow-y-auto">
+            {isLoadingUsers ? (
+              <p className="text-gray-600">Loading users...</p>
+            ) : allUsers.length === 0 ? (
+              <p className="text-gray-600">No users found. Create some users first.</p>
+            ) : (
+              <div className="border border-gray-300 rounded-md max-h-60 overflow-y-auto bg-white">
                 {allUsers.map((user) => (
                   <div
                     key={user.id}
-                    className="px-3 py-2 hover:bg-gray-50 cursor-pointer flex items-center"
+                    className="px-3 py-2 hover:bg-gray-50 cursor-pointer flex items-center border-b border-gray-100 last:border-b-0"
                     onClick={() => toggleUser(user.id)}
                   >
                     <input

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { CreateTripSchema, ApiResponse } from '@/lib/types';
-import { createTrip, findTripsByUserId, findUserById } from '@/lib/db/models';
+import { createTrip, findTripsByUserId, findAllTrips, findUserById } from '@/lib/db/models';
 import { ObjectId } from 'mongodb';
 import { TripMember } from '@/lib/types';
 
@@ -16,7 +16,10 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const trips = await findTripsByUserId(session.userId);
+    // Admins can see all trips, regular users only see their trips
+    const trips = session.isAdmin
+      ? await findAllTrips()
+      : await findTripsByUserId(session.userId);
 
     return NextResponse.json<ApiResponse>({
       success: true,

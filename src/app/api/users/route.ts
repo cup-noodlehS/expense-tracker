@@ -17,7 +17,8 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const query = searchParams.get('search') || '';
 
-    const users = await searchUsers(query);
+    // If no query, return all users (for admins creating trips)
+    const users = query ? await searchUsers(query) : await searchUsers('');
 
     // Map to simpler format without sensitive data
     const userList = users.map((user) => ({

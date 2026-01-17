@@ -53,6 +53,58 @@ export async function findTripsByUserId(userId: string | ObjectId): Promise<Trip
     .toArray();
 }
 
+export async function findAllTrips(): Promise<Trip[]> {
+  const collection = await getTripsCollection();
+  return collection
+    .find({ isActive: true })
+    .sort({ createdAt: -1 })
+    .toArray();
+}
+
+export async function updateTrip(
+  tripId: string | ObjectId,
+  updates: { name?: string; description?: string }
+): Promise<boolean> {
+  const collection = await getTripsCollection();
+  const id = typeof tripId === 'string' ? new ObjectId(tripId) : tripId;
+
+  const result = await collection.updateOne(
+    { _id: id },
+    { $set: updates }
+  );
+
+  return result.modifiedCount > 0;
+}
+
+export async function deleteTrip(tripId: string | ObjectId): Promise<boolean> {
+  const collection = await getTripsCollection();
+  const id = typeof tripId === 'string' ? new ObjectId(tripId) : tripId;
+
+  // Soft delete
+  const result = await collection.updateOne(
+    { _id: id },
+    { $set: { isActive: false } }
+  );
+
+  return result.modifiedCount > 0;
+}
+
+export async function removeMemberFromTrip(
+  tripId: string | ObjectId,
+  userId: string | ObjectId
+): Promise<boolean> {
+  const collection = await getTripsCollection();
+  const tId = typeof tripId === 'string' ? new ObjectId(tripId) : tripId;
+  const uId = typeof userId === 'string' ? new ObjectId(userId) : userId;
+
+  const result = await collection.updateOne(
+    { _id: tId },
+    { $pull: { members: { userId: uId } } }
+  );
+
+  return result.modifiedCount > 0;
+}
+
 export async function addMembersToTrip(
   tripId: string | ObjectId,
   newMembers: TripMember[]
