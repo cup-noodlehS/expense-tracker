@@ -50,6 +50,19 @@ export async function searchUsers(query: string): Promise<User[]> {
     .toArray();
 }
 
+export async function updateUserPassword(
+  userId: string | ObjectId,
+  newPasswordHash: string
+): Promise<boolean> {
+  const collection = await getUsersCollection();
+  const id = typeof userId === 'string' ? new ObjectId(userId) : userId;
+  const result = await collection.updateOne(
+    { _id: id },
+    { $set: { passwordHash: newPasswordHash } }
+  );
+  return result.modifiedCount > 0;
+}
+
 export async function ensureUserIndexes(): Promise<void> {
   const collection = await getUsersCollection();
   await collection.createIndex({ username: 1 }, { unique: true });
