@@ -89,7 +89,7 @@ export async function POST(
       );
     }
 
-    const { description, amount, currency, splitWithUserIds, date } = validation.data;
+    const { description, amount, splitWithUserIds, date } = validation.data;
 
     // Get trip to verify members and get usernames
     const trip = await findTripById(tripId);
@@ -135,7 +135,6 @@ export async function POST(
         username: payer.username,
       },
       splitBetween,
-      currency || 'USD',
       date ? new Date(date) : undefined
     );
 

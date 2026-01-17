@@ -45,7 +45,6 @@ export interface Expense {
   tripId: ObjectId;
   description: string;
   amount: number;
-  currency: string;
   paidBy: ExpensePayer;
   splitBetween: ExpenseSplit[];
   date: Date;
@@ -102,7 +101,6 @@ export const AddMembersSchema = z.object({
 export const CreateExpenseSchema = z.object({
   description: z.string().min(1, 'Description is required').max(200, 'Description is too long'),
   amount: z.number().positive('Amount must be positive').finite(),
-  currency: z.string().default('USD'),
   splitWithUserIds: z.array(z.string()).min(1, 'Select at least one member to split with'),
   date: z.string().datetime().optional(),
 });

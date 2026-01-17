@@ -17,7 +17,6 @@ interface Expense {
   _id: string;
   description: string;
   amount: number;
-  currency: string;
   paidBy: { userId: string; username: string };
   splitBetween: { userId: string; username: string; share: number }[];
   date: string;
@@ -393,19 +392,19 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
           <Card className="bg-red-50 border-red-100">
             <p className="text-xs uppercase tracking-wide text-gray-600 mb-1">You Owe</p>
             <p className="text-2xl md:text-3xl font-bold text-red-600">
-              ${userOwes.toFixed(2)}
+              {userOwes.toFixed(2)}
             </p>
           </Card>
           <Card className="bg-green-50 border-green-100">
             <p className="text-xs uppercase tracking-wide text-gray-600 mb-1">Owed to You</p>
             <p className="text-2xl md:text-3xl font-bold text-green-600">
-              ${userIsOwed.toFixed(2)}
+              {userIsOwed.toFixed(2)}
             </p>
           </Card>
           <Card className={`${userNet >= 0 ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
             <p className="text-xs uppercase tracking-wide text-gray-600 mb-1">Net Balance</p>
             <p className={`text-2xl md:text-3xl font-bold ${userNet >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-              ${Math.abs(userNet).toFixed(2)}
+              {Math.abs(userNet).toFixed(2)}
             </p>
             <p className="text-xs text-gray-600 mt-1">
               {userNet >= 0 ? 'owed to you' : 'you owe'}
@@ -466,7 +465,7 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
                   placeholder="e.g., Dinner, Hotel, Gas"
                 />
                 <Input
-                  label="How much? ($)"
+                  label="How much?"
                   type="number"
                   step="0.01"
                   value={expenseForm.amount}
@@ -515,7 +514,7 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
                   {expenseForm.selectedMembers.length > 0 && expenseForm.amount && (
                     <div className="mt-3 p-3 bg-white rounded-md border border-blue-300">
                       <p className="text-sm font-medium text-gray-900">
-                        💡 Each person will owe: <span className="text-blue-600 text-lg">${(parseFloat(expenseForm.amount) / expenseForm.selectedMembers.length).toFixed(2)}</span>
+                        💡 Each person will owe: <span className="text-blue-600 text-lg">{(parseFloat(expenseForm.amount) / expenseForm.selectedMembers.length).toFixed(2)}</span>
                       </p>
                       <p className="text-xs text-gray-600 mt-1">
                         Split between {expenseForm.selectedMembers.length} {expenseForm.selectedMembers.length === 1 ? 'person' : 'people'}
@@ -563,10 +562,10 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
                       </div>
                       <div className="text-right flex-shrink-0">
                         <p className="text-xl font-bold text-gray-900">
-                          ${expense.amount.toFixed(2)}
+                          {expense.amount.toFixed(2)}
                         </p>
                         <p className="text-xs text-gray-600 mt-1">
-                          ${expense.splitBetween[0]?.share.toFixed(2)} each
+                          {expense.splitBetween[0]?.share.toFixed(2)} each
                         </p>
                       </div>
                     </div>
@@ -622,7 +621,7 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
                   </select>
                 </div>
                 <Input
-                  label="How much? ($)"
+                  label="How much?"
                   type="number"
                   step="0.01"
                   value={settlementForm.amount}
@@ -681,7 +680,7 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
                         </div>
                       </div>
                       <p className="text-xl font-bold text-green-600 flex-shrink-0">
-                        ${settlement.amount.toFixed(2)}
+                        {settlement.amount.toFixed(2)}
                       </p>
                     </div>
                   </Card>
@@ -745,7 +744,7 @@ export default function TripDetailPage({ params }: { params: Promise<{ id: strin
                                 : 'text-gray-700'
                             }`}
                           >
-                            ${amount.toFixed(2)}
+                            {amount.toFixed(2)}
                           </p>
                         </div>
                       </div>

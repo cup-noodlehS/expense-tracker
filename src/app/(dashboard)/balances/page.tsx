@@ -144,19 +144,19 @@ export default function BalancesPage() {
         <Card className="bg-red-50">
           <p className="text-sm text-gray-600">Total You Owe</p>
           <p className="text-2xl font-bold text-red-600">
-            ${totalYouOwe.toFixed(2)}
+            {totalYouOwe.toFixed(2)}
           </p>
         </Card>
         <Card className="bg-green-50">
           <p className="text-sm text-gray-600">Total Owed to You</p>
           <p className="text-2xl font-bold text-green-600">
-            ${totalOwedToYou.toFixed(2)}
+            {totalOwedToYou.toFixed(2)}
           </p>
         </Card>
         <Card className={netBalance >= 0 ? 'bg-green-50' : 'bg-red-50'}>
           <p className="text-sm text-gray-600">Net Balance</p>
           <p className={`text-2xl font-bold ${netBalance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-            ${Math.abs(netBalance).toFixed(2)}
+            {Math.abs(netBalance).toFixed(2)}
           </p>
           <p className="text-xs text-gray-600 mt-1">
             {netBalance >= 0 ? 'in your favor' : 'you owe'}
@@ -189,14 +189,14 @@ export default function BalancesPage() {
                         <div className="mt-2 space-y-1">
                           {data.trips.map((trip) => (
                             <p key={trip.tripId} className="text-sm text-gray-600">
-                              {trip.tripName}: ${Math.abs(trip.amount).toFixed(2)}
+                              {trip.tripName}: {Math.abs(trip.amount).toFixed(2)}
                             </p>
                           ))}
                         </div>
                       </div>
                       <div className="text-right">
                         <p className="text-2xl font-bold text-red-600">
-                          ${Math.abs(data.total).toFixed(2)}
+                          {Math.abs(data.total).toFixed(2)}
                         </p>
                         <p className="text-sm text-gray-600">
                           across {data.trips.length} trip{data.trips.length !== 1 ? 's' : ''}
@@ -226,14 +226,14 @@ export default function BalancesPage() {
                         <div className="mt-2 space-y-1">
                           {data.trips.map((trip) => (
                             <p key={trip.tripId} className="text-sm text-gray-600">
-                              {trip.tripName}: ${trip.amount.toFixed(2)}
+                              {trip.tripName}: {trip.amount.toFixed(2)}
                             </p>
                           ))}
                         </div>
                       </div>
                       <div className="text-right">
                         <p className="text-2xl font-bold text-green-600">
-                          ${data.total.toFixed(2)}
+                          {data.total.toFixed(2)}
                         </p>
                         <p className="text-sm text-gray-600">
                           across {data.trips.length} trip{data.trips.length !== 1 ? 's' : ''}

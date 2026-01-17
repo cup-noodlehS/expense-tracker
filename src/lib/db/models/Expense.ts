@@ -13,7 +13,6 @@ export async function createExpense(
   amount: number,
   paidBy: ExpensePayer,
   splitBetween: ExpenseSplit[],
-  currency: string = 'USD',
   date?: Date
 ): Promise<Expense> {
   const collection = await getExpensesCollection();
@@ -24,7 +23,6 @@ export async function createExpense(
     tripId: tId,
     description,
     amount,
-    currency,
     paidBy,
     splitBetween,
     date: date || new Date(),
