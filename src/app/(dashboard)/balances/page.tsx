@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/Card';
 interface Trip {
   _id: string;
   name: string;
+  members?: { userId: string; username: string }[];
 }
 
 interface Balance {

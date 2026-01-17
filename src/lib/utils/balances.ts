@@ -89,7 +89,7 @@ export function calculateUserBalances(
   const balances: { [otherUserId: string]: { username: string; amount: number } } = {};
 
   // Process expenses
-  for (const expense of expenses) {
+  for (const expense of allExpenses) {
     const payerId = expense.paidBy.userId.toString();
 
     if (payerId === userId) {

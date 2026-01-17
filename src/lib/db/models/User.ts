@@ -40,13 +40,13 @@ export async function findUserById(userId: string | ObjectId): Promise<User | nu
   return collection.findOne({ _id: id });
 }
 
-export async function searchUsers(query: string): Promise<User[]> {
+export async function searchUsers(query: string): Promise<Array<Omit<User, 'passwordHash'>>> {
   const collection = await getUsersCollection();
   return collection
     .find({
       username: { $regex: query, $options: 'i' },
     })
-    .project({ passwordHash: 0 }) // Don't return password hashes
+    .project<Omit<User, 'passwordHash'>>({ passwordHash: 0 }) // Don't return password hashes
     .toArray();
 }
 
